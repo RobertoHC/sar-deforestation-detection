@@ -1,8 +1,7 @@
-# ── Earlier development iterations (superseded by the root scripts) ──
-0[0-9]_*.py
-test.py
+# archive
+archive/
 
-# ── Data (large files — see data/README.md for instructions) ──
+# data (large — see data/README.md)
 data/geobosques/
 data/raw/
 data/UTAE_*/
@@ -16,32 +15,32 @@ data/UTAE_*/
 *.cpg
 *.shp.xml
 
-# ── Model weights ──────────────────────────────────────────────
+# model weights
 checkpoints/*.pt
 
-# ── Inference outputs ──────────────────────────────────────────
+# inference outputs
 results/*
 !results/.gitkeep
 
-# ── Generated preview images ───────────────────────────────────
+# preview images
 vista_previa_optica.png
 *_preview*.png
 *_Auditoria_Completa.png
 *_UTAE_audit.png
 
-# ── Python ─────────────────────────────────────────────────────
+# python
 __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
 
-# ── Environments ───────────────────────────────────────────────
+# envs
 .venv*/
 venv/
 env/
 *.egg-info/
 
-# ── Tools ──────────────────────────────────────────────────────
+# tools
 .claude/
 .vscode/
 .idea/

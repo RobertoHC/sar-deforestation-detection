@@ -24,32 +24,32 @@ def validar_tile(ruta_tiff: str):
     print(f"Rendering: {os.path.basename(ruta_tiff)}")
 
     with rasterio.open(ruta_tiff) as src:
-        print(f"  Dimensiones : {src.width}×{src.height} px")
-        print(f"  Bandas      : {src.count}")
-        print(f"  CRS         : {src.crs}")
+        print(f"  Dimensiones: {src.width}×{src.height} px")
+        print(f"  Bandas: {src.count}")
+        print(f"  CRS: {src.crs}")
         tensor = src.read().astype(np.float32)
 
-    n_bandas    = tensor.shape[0]
+    n_bandas = tensor.shape[0]
     n_bandas_s1 = n_bandas - 3          # VV + VH + ratio × T
-    n_ventanas  = n_bandas_s1 // 3      # número de timesteps T
+    n_ventanas = n_bandas_s1 // 3       # número de timesteps T
 
     # Reemplazar NoData por NaN
     tensor[tensor < -9000] = np.nan
 
     # Índices de bandas
-    idx_vv_ini    = 0
-    idx_vv_fin    = (n_ventanas - 1) * 3
-    idx_vh_fin    = (n_ventanas - 1) * 3 + 1
+    idx_vv_ini = 0
+    idx_vv_fin = (n_ventanas - 1) * 3
+    idx_vh_fin = (n_ventanas - 1) * 3 + 1
     idx_ratio_fin = (n_ventanas - 1) * 3 + 2
-    idx_radd      = n_bandas_s1
-    idx_mascara   = n_bandas_s1 + 2
+    idx_radd = n_bandas_s1
+    idx_mascara = n_bandas_s1 + 2
 
-    vv_ini    = tensor[idx_vv_ini]
-    vv_fin    = tensor[idx_vv_fin]
-    vh_fin    = tensor[idx_vh_fin]
+    vv_ini = tensor[idx_vv_ini]
+    vv_fin = tensor[idx_vv_fin]
+    vh_fin = tensor[idx_vh_fin]
     ratio_fin = tensor[idx_ratio_fin]
-    radd      = tensor[idx_radd]
-    mascara   = tensor[idx_mascara]
+    radd = tensor[idx_radd]
+    mascara = tensor[idx_mascara]
 
     fig, axes = plt.subplots(2, 3, figsize=(20, 12))
     fig.suptitle(

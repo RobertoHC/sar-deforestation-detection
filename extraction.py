@@ -38,21 +38,21 @@ except Exception:
 print("GEE initialised.")
 
 TAMANO_LOTE_M = 10000   # tile side in metres (10 km x 10 km)
-ESCALA_M      = 20      # export resolution in m (native S1 GRD resolution)
+ESCALA_M = 20           # export resolution in m (native S1 GRD resolution)
 
 # Set MODO_PRUEBA = False for the full export (can take hours and fill Drive).
 MODO_PRUEBA = True
-NUM_PRUEBA  = 3
+NUM_PRUEBA = 3
 
 FECHA_INICIO = '2022-06-01'
-FECHA_FIN    = '2024-09-30'
+FECHA_FIN = '2024-09-30'
 
 
 def generar_ventanas(inicio_str, fin_str, dias=15):
     ventanas = []
-    fmt   = '%Y-%m-%d'
+    fmt = '%Y-%m-%d'
     fecha = datetime.datetime.strptime(inicio_str, fmt).date()
-    fin   = datetime.datetime.strptime(fin_str, fmt).date()
+    fin = datetime.datetime.strptime(fin_str, fmt).date()
     while fecha < fin:
         siguiente = min(fecha + datetime.timedelta(days=dias), fin)
         ventanas.append((str(fecha), str(siguiente)))
@@ -60,9 +60,9 @@ def generar_ventanas(inicio_str, fin_str, dias=15):
     return ventanas
 
 
-VENTANAS       = generar_ventanas(FECHA_INICIO, FECHA_FIN)
-N_VENTANAS     = len(VENTANAS)
-N_BANDAS_S1    = N_VENTANAS * 3
+VENTANAS = generar_ventanas(FECHA_INICIO, FECHA_FIN)
+N_VENTANAS = len(VENTANAS)
+N_BANDAS_S1 = N_VENTANAS * 3
 N_BANDAS_TOTAL = N_BANDAS_S1 + 3   # S1 + RADD + Hansen + forest mask
 
 
@@ -164,14 +164,14 @@ def verificar_nombres_gaul(regiones):
     # Wrong name -> empty geometry; GEE silently exports a blank tile with no error.
     # GAUL 2015 uses ASCII: 'Huanuco' not 'Huánuco'.
     print("\nChecking FAO GAUL 2015 level2 names...")
-    gaul     = ee.FeatureCollection("FAO/GAUL/2015/level2")
+    gaul = ee.FeatureCollection("FAO/GAUL/2015/level2")
     todos_ok = True
 
     for r in regiones:
-        fc    = (gaul.filter(ee.Filter.eq('ADM1_NAME', r['adm1']))
-                     .filter(ee.Filter.eq('ADM2_NAME', r['adm2'])))
+        fc = (gaul.filter(ee.Filter.eq('ADM1_NAME', r['adm1']))
+                  .filter(ee.Filter.eq('ADM2_NAME', r['adm2'])))
         count = fc.size().getInfo()
-        ok    = count > 0
+        ok = count > 0
         marca = '[OK]' if ok else '[NOT FOUND]'
         print(f"  {marca:12s} {r['adm1']:20s} / {r['adm2']:25s}  ({count} feature)")
         if not ok:
@@ -193,12 +193,12 @@ To look up province names:
 def generar_grilla(region):
     # 'provincia_completa': full province extent
     # 'hotspots': tiles intersecting the union of the listed buffers
-    gaul      = ee.FeatureCollection("FAO/GAUL/2015/level2")
+    gaul = ee.FeatureCollection("FAO/GAUL/2015/level2")
     provincia = (gaul.filter(ee.Filter.eq('ADM1_NAME', region['adm1']))
                      .filter(ee.Filter.eq('ADM2_NAME', region['adm2'])))
-    geom_prov  = provincia.geometry()
+    geom_prov = provincia.geometry()
     proyeccion = ee.Projection(region['crs'])
-    grilla     = geom_prov.coveringGrid(proyeccion, TAMANO_LOTE_M)
+    grilla = geom_prov.coveringGrid(proyeccion, TAMANO_LOTE_M)
 
     if region['modo'] == 'hotspots':
         union_hotspots = reduce(
@@ -206,7 +206,7 @@ def generar_grilla(region):
             region['hotspots']
         )
         area_interes = union_hotspots.intersection(geom_prov, ee.ErrorMargin(1))
-        grilla       = grilla.filterBounds(area_interes)
+        grilla = grilla.filterBounds(area_interes)
 
     if MODO_PRUEBA:
         grilla = grilla.limit(NUM_PRUEBA)
@@ -215,16 +215,7 @@ def generar_grilla(region):
 
 
 def get_s1_bisemanal(inicio, fin, idx, geometria):
-    """
-    15-day mean composite for one S1 window. Returns 3 bands: VV, VH, ratio.
-
-    If no images are available for the window, returns fallback values (-20, -27, 7 dB)
-    representing calm water — physically valid and distinct from forest, so the LTAE
-    attention head learns to down-weight missing timesteps.
-
-    The merge-with-masked-dummy pattern guarantees .mean() always has a typed image
-    even when the main collection is empty, avoiding GEE type errors.
-    """
+    """15-day S1 composite (VV, VH, ratio). Falls back to calm-water values when no images available."""
     nombres = [f'S1_VV_{idx:03d}', f'S1_VH_{idx:03d}', f'S1_ratio_{idx:03d}']
 
     fallback = (ee.Image.constant([-20.0, -27.0, 7.0])
@@ -233,8 +224,8 @@ def get_s1_bisemanal(inicio, fin, idx, geometria):
 
     def procesar(img):
         # 3x3 focal mean reduces speckle (coherent radar noise)
-        vv    = img.select('VV').focalMean(radius=1, kernelType='square', units='pixels')
-        vh    = img.select('VH').focalMean(radius=1, kernelType='square', units='pixels')
+        vv = img.select('VV').focalMean(radius=1, kernelType='square', units='pixels')
+        vh = img.select('VH').focalMean(radius=1, kernelType='square', units='pixels')
         ratio = vv.subtract(vh)   # VV - VH in dB == VV/VH in linear
         return (vv.rename(nombres[0])
                   .addBands(vh.rename(nombres[1]))
@@ -250,22 +241,14 @@ def get_s1_bisemanal(inicio, fin, idx, geometria):
              .map(procesar))
 
     # dummy: fully masked image with correct dtype so .mean() never sees an empty collection
-    dummy      = fallback.clip(geometria).updateMask(0)
+    dummy = fallback.clip(geometria).updateMask(0)
     col_segura = col.merge(ee.ImageCollection([dummy]))
 
     return col_segura.mean().unmask(fallback).clip(geometria)
 
 
 def construir_labels(geometria):
-    """
-    Build two ground-truth bands:
-        Label_RADD   — primary training label; RADD Alerts >= 2 (confirmed) 2022-2024
-        Label_Hansen — cross-validation only; Hansen GFC annual loss 2022-2024
-
-    RADD is the training label because it is S1-based (same sensor as features),
-    has sub-monthly latency, and operates in the wet season. Hansen (Landsat-optical)
-    is kept as a second band to measure post-hoc agreement.
-    """
+    """Label_RADD (primary, S1-based) + Label_Hansen (cross-val only, Landsat-optical)."""
     radd = (ee.ImageCollection('projects/radar-wur/raddalert/v1')
               .filterBounds(geometria)
               .filterDate('2022-01-01', '2024-12-31')
@@ -277,7 +260,7 @@ def construir_labels(geometria):
               .clip(geometria))
 
     hansen_img = ee.Image("UMD/hansen/global_forest_change_2025_v1_13")
-    lossyear   = hansen_img.select('lossyear')
+    lossyear = hansen_img.select('lossyear')
     # lossyear encoding: 0 = no loss, 22 = 2022, 23 = 2023, 24 = 2024
     hansen = (lossyear.gte(22)
                       .And(lossyear.lte(24))
@@ -290,16 +273,10 @@ def construir_labels(geometria):
 
 
 def get_mascara_bosque(geometria):
-    """
-    Pixels with >= 30% tree cover in 2000 and no recorded loss before 2022.
-    Used to filter training patches and restrict the loss function to forest-only pixels.
-
-    lossyear == 0: never lost (intact through 2024)
-    lossyear >= 22: lost in 2022+ so forest existed at the start of the study period
-    """
-    hansen_img  = ee.Image("UMD/hansen/global_forest_change_2025_v1_13")
+    """Primary forest baseline: >=30% canopy in 2000, no loss before 2022."""
+    hansen_img = ee.Image("UMD/hansen/global_forest_change_2025_v1_13")
     bosque_2000 = hansen_img.select('treecover2000').gte(30)
-    lossyear    = hansen_img.select('lossyear')
+    lossyear = hansen_img.select('lossyear')
 
     sin_perdida_prev = lossyear.eq(0).Or(lossyear.gte(22))
 
@@ -311,15 +288,15 @@ def get_mascara_bosque(geometria):
 
 
 def exportar_region(region):
-    nombre  = region['nombre']
-    crs     = region['crs']
+    nombre = region['nombre']
+    crs = region['crs']
     carpeta = region['carpeta']
 
     print(f"\n{nombre}  ({region['modo']}, {crs})")
 
     grilla = generar_grilla(region)
-    total  = grilla.size().getInfo()
-    lotes  = grilla.toList(total)
+    total = grilla.size().getInfo()
+    lotes = grilla.toList(total)
 
     print(f"  {'test' if MODO_PRUEBA else 'prod'}: {total} tiles -> {carpeta}/")
 
@@ -336,7 +313,7 @@ def exportar_region(region):
             ]
             tensor_s1 = ee.Image.cat(bloques_s1)
 
-            labels         = construir_labels(geometria_lote)
+            labels = construir_labels(geometria_lote)
             mascara_bosque = get_mascara_bosque(geometria_lote)
 
             # Band order: [VV_0, VH_0, ratio_0, ..., VV_N, VH_N, ratio_N,
@@ -349,14 +326,14 @@ def exportar_region(region):
             nombre_archivo = f'UTAE_{nombre}_Lote_{i+1:03d}_de_{total:03d}'
 
             tarea = ee.batch.Export.image.toDrive(
-                image       = tensor_final,
-                description = nombre_archivo,
-                folder      = carpeta,
-                region      = geometria_lote,
-                scale       = ESCALA_M,
-                crs         = crs,
-                fileFormat  = 'GeoTIFF',
-                maxPixels   = 1e10,
+                image=tensor_final,
+                description=nombre_archivo,
+                folder=carpeta,
+                region=geometria_lote,
+                scale=ESCALA_M,
+                crs=crs,
+                fileFormat='GeoTIFF',
+                maxPixels=1e10,
             )
             tarea.start()
             enviadas += 1

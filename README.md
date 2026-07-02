@@ -1,10 +1,5 @@
 # Deforestation Early Detection — Peruvian Amazon
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.4%2B-EE4C2C?logo=pytorch&logoColor=white)
-![GEE](https://img.shields.io/badge/Google_Earth_Engine-4285F4?logo=google&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-
 Pixel-level deforestation alerts from **Sentinel-1 SAR bi-weekly time series** using
 [UTAE](https://arxiv.org/abs/2107.07458) (U-Net with Temporal Attention Encoder).
 Covers 6 provinces across the Peruvian Amazon with geographically disjoint
@@ -45,17 +40,17 @@ See [`data/README.md`](data/README.md) for download and GEE export instructions.
 ### Training
 
 ```bash
-python train.py                        # UTAE-base, geographic split, 60 epochs
-python train.py --variant ligero       # lighter model (~2.3 M params, faster)
-python train.py --resume               # resume from checkpoints/ultimo_modelo.pt
-python train.py --batch 2             # for GPUs with ≤8 GB VRAM
+python train.py  # UTAE-base, geographic split, 60 epochs
+python train.py --variant ligero  # lighter model (~2.3 M params, faster)
+python train.py --resume  # resume from checkpoints/ultimo_modelo.pt
+python train.py --batch 2  # for GPUs with ≤8 GB VRAM
 ```
 
 ### Inference
 
 ```bash
 python inference.py \
-    --input  data/UTAE_Bagua/ \
+    --input data/UTAE_Bagua/ \
     --output results/Bagua/
 ```
 
@@ -140,3 +135,10 @@ once the export and training run are complete.*
 - [UTAE](https://arxiv.org/abs/2107.07458) — Garnot & Landrieu, ICCV 2021
 - [RADD Alerts](https://www.nature.com/articles/s41893-021-00747-1) — Reiche et al., Nature Sustainability 2021
 - [Hansen GFC](https://science.sciencemag.org/content/342/6160/850) — Hansen et al., Science 2013
+
+## Known issues / TODO
+
+- GEE export for Coronel Portillo keeps timing out around tile 40; need to split the grid
+- `WeightedRandomSampler` recomputes patch weights every run — slow for large datasets, should cache to disk
+- inference.py mosaic VRT doesn't preserve nodata correctly when tiles have different CRS zones (Bagua vs Tambopata)
+- need to test on at least one 2025 S1 image to confirm the pipeline generalises past the training period

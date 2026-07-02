@@ -2,9 +2,9 @@ import geopandas as gpd
 import os
 
 SHAPEFILE_ENTRADA = "data/geobosques/Perdida_2001_2024.shp"
-SHAPEFILE_SALIDA  = "data/geobosques/geobosques_peru_2024.shp"
-COLUMNA_ANIO      = 'Año'
-ANIO_FILTRO       = 2024
+SHAPEFILE_SALIDA = "data/geobosques/geobosques_peru_2024.shp"
+COLUMNA_ANIO = 'Año'
+ANIO_FILTRO = 2024
 
 if __name__ == '__main__':
     if not os.path.exists(SHAPEFILE_ENTRADA):
